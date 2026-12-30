@@ -83,6 +83,7 @@ td code { white-space: nowrap; }
 details { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin: 10px 0; }
 summary { cursor: pointer; font-weight: 600; }
 details[open] summary { margin-bottom: 6px; }
+.pick { user-select: all; -webkit-user-select: all; }
 .note { border-left: 4px solid var(--beam); background: var(--beam-soft); padding: 12px 16px; border-radius: 0 10px 10px 0; margin: 18px 0; }
 
 footer { border-top: 1px solid var(--line); padding: 28px 0 40px; font-size: 15px; color: var(--muted); }

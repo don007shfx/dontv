@@ -3,6 +3,14 @@
 <p class="eyebrow">Get started</p>
 <h1>Four steps. About ten minutes.</h1>
 <p class="lead">You need a computer and the TV on the same network. Nothing on the TV changes until you say yes.</p>
+<h2 id="windows">On Windows: download and double-click</h2>
+<div class="btns"><a class="btn primary" href="dontv-setup.cmd" download>Download the launcher</a></div>
+<p>First turn on ADB debugging on each TV (<a href="#adb">step 1</a>). The launcher finds the Fire TVs on your network, lists their names and addresses, and asks which ones to set up. Windows may warn about a downloaded file: choose <b>More info → Run anyway</b>. A web page cannot start a program on your computer, so this one click is yours.</p>
+<p>Or paste this into PowerShell. Click it once to select it all:</p>
+<pre><code class="pick">irm https://raw.githubusercontent.com/don007shfx/dontv/main/setup.ps1 | iex</code></pre>
+<p class="note">This applies <a href="{{REPO}}/blob/main/profiles/standard.conf">the standard setup</a>, which <b>uninstalls the apps listed under <code>REMOVE_EXTRA</code></b> with their logins and data. Read that list first. To choose for yourself, follow the steps below.</p>
+
+<h2 id="steps">Step by step, on any computer</h2>
 <ol class="steps">
   <li>
     <h2 id="adb">Turn on ADB debugging</h2>

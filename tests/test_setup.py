@@ -143,6 +143,48 @@ def script(path, text):
     path.chmod(0o755)
 
 
+class TiviMateTest(unittest.TestCase):
+    """TIVIMATE=1 installs the maker's latest version, and leaves the TV alone when it has it."""
+
+    def apps(self, on_tv="", answer="Success", online=True):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            here = tmp.as_posix()
+            (tmp / "conf").write_text("TIVIMATE=1\n", newline="\n")
+            (tmp / "on-tv").write_text(on_tv)
+            script(tmp / "curl", "#!/usr/bin/env bash\n" + ("" if online else "exit 6\n") +
+                   'while [[ $# -gt 1 ]]; do [[ $1 == -o ]] && out=$2; shift; done\nprintf new >"$out"\n')
+            script(tmp / "adb", f"""#!/usr/bin/env bash
+echo "$*" >>'{here}/log'
+case "$*" in
+  *get-state) echo device ;;
+  *"echo ok") echo ok ;;
+  *version.sdk) echo 30 ;;
+  *sha256sum*) sha256sum <'{here}/on-tv' ;;
+  *"pm install"*) echo '{answer}'; [[ '{answer}' != Success ]] || printf new >'{here}/on-tv' ;;
+  *"pm path ar.tvplayer.tv"*|*"pm list packages"*) [[ ! -s '{here}/on-tv' ]] || echo package:ar.tvplayer.tv ;;
+esac
+""")
+            r = subprocess.run(["bash", (ROOT / "scripts/apps.sh").as_posix(), "-y"], capture_output=True, text=True,
+                               env=dict(os.environ, PATH=str(tmp) + os.pathsep + os.environ["PATH"],
+                                        ADB=(tmp / "adb").as_posix(), ADB_SERIAL="tv:5555",
+                                        CONF=(tmp / "conf").as_posix(), REPORT=here + "/report"))
+            return r, (tmp / "log").read_text()
+
+    def test_installs_updates_and_leaves_the_latest_alone(self):
+        for on_tv, installs in (("", True), ("old", True), ("new", False)):
+            with self.subTest(on_tv=on_tv):
+                r, log = self.apps(on_tv)
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                self.assertEqual("pm install" in log, installs, r.stdout)
+                self.assertNotIn("KEYCODE_HOME", log)
+
+    def test_a_failed_update_keeps_the_app_and_goes_on(self):
+        self.assertEqual(self.apps("old", answer="Failure [INSTALL_FAILED_VERSION_DOWNGRADE]")[0].returncode, 0)
+        self.assertEqual(self.apps("old", online=False)[0].returncode, 0)
+        self.assertNotEqual(self.apps("", online=False)[0].returncode, 0)
+
+
 class ChooseTest(unittest.TestCase):
     """No address: setup.sh lists what find.sh found and sets up the TVs that were picked."""
     FOUND = ("203.0.113.7:5555\tSam's | TV\tAFTX\tready\n203.0.113.8:5555\t\tAFTY\tallow\n"
