@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs the apps the profile asks for: STORE_APPS from the Amazon Appstore, AuraMusic from
+# Installs the apps the profile asks for: STORE_APPS from the Amazon Appstore, Audify from
 # its GitHub release, and the latest TiviMate from its maker's site. An app that is already
 # there is left as it is, except that TiviMate is updated.
 # Usage: ./scripts/apps.sh [--status] [--dry-run] [-y]
@@ -12,10 +12,11 @@ parse_flags ${args[@]+"${args[@]}"}
 need_device
 load_conf
 
-AURA_PKG=com.auramusic.app
-AURA_URL=https://github.com/TeamAuraMusic/AuraMusic/releases/download/v3.3.0/AuraMusic-Tv.apk
+AUDIFY_PKG=com.music.audify.tv
+AUDIFY_URL=https://github.com/sachit1751-art/Audify/releases/download/v1.9.8/tv-prod-armeabi-v7a-release.apk
+# The 32-bit TV build: Fire OS on the sticks is 32-bit, and 64-bit Fire TVs run it too.
 # Pinned: this hash identifies the exact build. Update it together with the URL.
-AURA_SHA256=1e943d58852284119162fb89946d81b9dcdbed50ee2589505063f1fa60d1cc7b
+AUDIFY_SHA256=0edf3a4a5e4a73c82568c1f02e62da1089114a80b0c704aaeeeb88b11e2f8965
 
 # The maker's own download, always the latest version. It is signed with the same key as a
 # TiviMate installed from elsewhere, and Android refuses an update signed with another one.
@@ -41,7 +42,7 @@ name_of() { app_name "$1" | grep . || echo "$1"; }
 if [[ $STATUS == 1 ]]; then
   step "apps"
   wanted="$STORE_APPS $VPN_APPS org.smarttube.stable com.amazon.firebat"
-  [[ $AURAMUSIC == 1 ]] && wanted="$wanted $AURA_PKG"
+  [[ $AUDIFY == 1 ]] && wanted="$wanted $AUDIFY_PKG"
   for p in $(printf '%s\n' $wanted | awk '!seen[$0]++'); do
     if present "$p"; then printf '  %-10s %s\n' ok "$(name_of "$p")"
     else printf '  %-10s %s (%s)\n' missing "$(name_of "$p")" "$p"; fi
@@ -69,18 +70,18 @@ for p in $STORE_APPS; do
   else printf '  %-46s MISSING, install it later and run setup again\n' "$(name_of "$p")"; fi
 done
 
-if [[ $AURAMUSIC == 1 ]]; then
-  step "AuraMusic"
-  if present $AURA_PKG; then note "installed"
-  elif [[ $DRY_RUN == 1 ]]; then note "[dry-run] download $AURA_URL, check it and install it"
+if [[ $AUDIFY == 1 ]]; then
+  step "Audify"
+  if present $AUDIFY_PKG; then note "installed"
+  elif [[ $DRY_RUN == 1 ]]; then note "[dry-run] download $AUDIFY_URL, check it and install it"
   else
     WORK=$(mktemp -d "${TMPDIR:-/tmp}/dontv-apps.XXXXXX") || die "could not create a temp dir"
     trap 'rm -rf "$WORK"' EXIT
-    fetch "$WORK/auramusic.apk" "$AURA_URL" || die "could not download $AURA_URL"
-    got=$(file_sha256 "$WORK/auramusic.apk")
-    [[ $got == "$AURA_SHA256" ]] || die "checksum mismatch for $AURA_URL (got $got) — not installing"
-    out=$(install_apk "$WORK/auramusic.apk")
-    present $AURA_PKG || die "AuraMusic did not install: $out"
+    fetch "$WORK/audify.apk" "$AUDIFY_URL" || die "could not download $AUDIFY_URL"
+    got=$(file_sha256 "$WORK/audify.apk")
+    [[ $got == "$AUDIFY_SHA256" ]] || die "checksum mismatch for $AUDIFY_URL (got $got) — not installing"
+    out=$(install_apk "$WORK/audify.apk")
+    present $AUDIFY_PKG || die "Audify did not install: $out"
     note "installed (checksum ok)"
   fi
 fi
