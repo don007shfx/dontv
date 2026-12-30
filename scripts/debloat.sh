@@ -189,6 +189,12 @@ if [[ -n $REMOVE_EXTRA ]]; then
       continue
     fi
     out=$(acmd pm uninstall --user 0 "$p" | head -1)
+    # adb over Wi-Fi can drop right here: the TV's package list is the real answer, and one
+    # that is still there gets a second try.
+    if [[ $out != Success* && $out != Failure* ]]; then
+      adb_reconnect
+      if present "$p"; then out=$(acmd pm uninstall --user 0 "$p" | head -1); else out="Success"; fi
+    fi
     case $out in
       Success*) printf '  %-46s uninstalled\n' "$p"; removed=$((removed+1))
                 printf '%s\tremoved\n' "$p" >> "$log" ;;

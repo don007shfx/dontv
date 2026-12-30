@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs the apps the profile asks for: STORE_APPS from the Amazon Appstore, LastWave from
+# Installs the apps the profile asks for: STORE_APPS from the Amazon Appstore, AuraMusic from
 # its GitHub release. An app that is already there is left as it is.
 # Usage: ./scripts/apps.sh [--status] [--dry-run] [-y]
 #   --status  only list what is installed, what is missing, and what is not in the profile
@@ -11,10 +11,10 @@ parse_flags ${args[@]+"${args[@]}"}
 need_device
 load_conf
 
-LW_PKG=com.lastwave.app
-LW_URL=https://github.com/Clash-Projects/LastWave-Native/releases/download/5.5.0/LastWave-tv-v5.5.0.apk
+AURA_PKG=com.auramusic.app
+AURA_URL=https://github.com/TeamAuraMusic/AuraMusic/releases/download/v3.3.0/AuraMusic-Tv.apk
 # Pinned: this hash identifies the exact build. Update it together with the URL.
-LW_SHA256=29bbbfa07e0d0b810d129e93017e1803318bf0326491522fa024148217c473d7
+AURA_SHA256=1e943d58852284119162fb89946d81b9dcdbed50ee2589505063f1fa60d1cc7b
 
 name_of() { app_name "$1" | grep . || echo "$1"; }
 
@@ -46,19 +46,19 @@ for p in $STORE_APPS; do
   else printf '  %-46s MISSING, install it later and run setup again\n' "$(name_of "$p")"; fi
 done
 
-if [[ $LASTWAVE == 1 ]]; then
-  step "LastWave"
-  if present $LW_PKG; then note "installed"
-  elif [[ $DRY_RUN == 1 ]]; then note "[dry-run] download $LW_URL, check it and install it"
+if [[ $AURAMUSIC == 1 ]]; then
+  step "AuraMusic"
+  if present $AURA_PKG; then note "installed"
+  elif [[ $DRY_RUN == 1 ]]; then note "[dry-run] download $AURA_URL, check it and install it"
   else
     WORK=$(mktemp -d "${TMPDIR:-/tmp}/dontv-apps.XXXXXX") || die "could not create a temp dir"
     trap 'rm -rf "$WORK"' EXIT
-    fetch "$WORK/lastwave.apk" "$LW_URL" || die "could not download $LW_URL"
-    got=$(file_sha256 "$WORK/lastwave.apk")
-    [[ $got == "$LW_SHA256" ]] || die "checksum mismatch for $LW_URL (got $got) — not installing"
-    out=$("$ADB" -s "$SERIAL" install -r "$WORK/lastwave.apk" 2>&1 | tail -1)
+    fetch "$WORK/auramusic.apk" "$AURA_URL" || die "could not download $AURA_URL"
+    got=$(file_sha256 "$WORK/auramusic.apk")
+    [[ $got == "$AURA_SHA256" ]] || die "checksum mismatch for $AURA_URL (got $got) — not installing"
+    out=$("$ADB" -s "$SERIAL" install -r "$WORK/auramusic.apk" 2>&1 | tail -1)
     adb_reconnect
-    present $LW_PKG || die "LastWave did not install: $out"
+    present $AURA_PKG || die "AuraMusic did not install: $out"
     note "installed (checksum ok)"
   fi
 fi

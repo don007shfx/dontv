@@ -41,7 +41,7 @@ load_conf() {
   VPN_SWAP=${VPN_SWAP:-0}
   VPN_APPS=${VPN_APPS:-}
   STORE_APPS=${STORE_APPS:-}
-  LASTWAVE=${LASTWAVE:-0}
+  AURAMUSIC=${AURAMUSIC:-0}
   [[ -f $CONF ]] && source "$CONF"
   KEEP_APPS=${KEEP_APPS:-}; REMOVE_EXTRA=${REMOVE_EXTRA:-}
   PRIME=${PRIME:-1}; ALEXA=${ALEXA:-1}; LAUNCHER=${LAUNCHER:-1}; DNSFILTER=${DNSFILTER:-1}
@@ -49,7 +49,7 @@ load_conf() {
   FILTER_AUTOSTART=${FILTER_AUTOSTART:-1}
   DNS_UPSTREAM=${DNS_UPSTREAM:-}
   HOME_APP=${HOME_APP:-dumbtv}; FRAMERATE=${FRAMERATE:-0}; QUIET_HOME=${QUIET_HOME:-0}
-  VPN_SWAP=${VPN_SWAP:-0}; VPN_APPS=${VPN_APPS:-}; STORE_APPS=${STORE_APPS:-}; LASTWAVE=${LASTWAVE:-0}
+  VPN_SWAP=${VPN_SWAP:-0}; VPN_APPS=${VPN_APPS:-}; STORE_APPS=${STORE_APPS:-}; AURAMUSIC=${AURAMUSIC:-0}
   # dontv home wakes the filter every 15 minutes; with the filter's own autostart on, each
   # wake would take the VPN slot from Proton while someone is watching.
   if [[ $VPN_SWAP == 1 ]]; then FILTER_AUTOSTART=0; fi
