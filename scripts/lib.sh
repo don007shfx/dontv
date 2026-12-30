@@ -274,7 +274,7 @@ dev() {
   for try in 1 2 3 4; do
     rc=0
     out=$("$ADB" -s "$SERIAL" shell "$@" 2>&1 </dev/null) || rc=$?
-    [[ $rc != 0 && $try != 4 && $out == *"protocol fault (couldn't read status)"* ]] || break
+    [[ $rc != 0 && $try != 4 && $out == *"protocol fault (couldn't read status"* ]] || break
     sleep 0.3
   done
   [[ -z $out ]] || printf '%s\n' "$out"

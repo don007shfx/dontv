@@ -11,3 +11,8 @@ com.amazon.ftvads.deeplinking
 com.amazon.tv.csapp
 com.amazon.device.software.ota
 com.amazon.device.software.ota.override
+# Refused on Fire OS 8.1.8.5 (Fire TV Stick 4K Max 2nd gen)
+com.amazon.diode                       # diagnostics: collects and uploads on a schedule
+com.amazon.adep                        # analytics pipeline
+com.fireos.usagestats.proxy            # app usage statistics
+com.fireos.arcus.proxy                 # remote configuration and experiments

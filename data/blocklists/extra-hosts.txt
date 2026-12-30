@@ -41,6 +41,7 @@ todo-ta-g7g.amazon.com
 pindorama.amazon.com
 latinum.amazon.com
 dcape-na.amazon.com
+pinpoint.us-east-1.amazonaws.com
 # whole families: the filter blocks every subdomain of a listed domain (no * needed)
 ceviche.amazon.com
 minerva.amazon.com
@@ -56,3 +57,7 @@ aax-eu.amazon-adsystem.com
 aax-fe.amazon-adsystem.com
 amazon-adsystem.com
 mads.amazon.com
+
+# audience measurement inside other companies' apps (Nielsen, AT Internet)
+imrworldwide.com
+xiti.com

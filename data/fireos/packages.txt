@@ -32,6 +32,9 @@ com.amazon.perfcollection
 com.amazon.dp.logger
 com.amazon.logan
 com.amazon.neo.minerva.logcat
+com.amazon.neo.minerva                 # uploads the metrics the line above collects
+com.amazon.device.telemetry.emitter
+com.amazon.wifilocker                  # saves this TV's Wi-Fi passwords to the Amazon account
 com.amazon.ceviche                     # analytics pipeline, uploads to unagi-*.amazon.com
 com.amazon.connectivitydiag
 com.amazon.tigris
@@ -50,6 +53,7 @@ com.amazon.tv.easyupgrade
 com.amazon.tv.democontent.provider
 com.amazon.tmm.tutorial
 com.amazon.tv.releasenotes
+com.amazon.tv.earlyaccess              # early-access placeholder
 com.amazon.dummy.alarmclock
 com.amazon.dummy.calendar
 com.amazon.dummy.contacts
