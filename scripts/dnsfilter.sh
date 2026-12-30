@@ -287,7 +287,7 @@ configure_in_app() {
     "routeUnderlyingDNS = true" "reloadIntervalDays = 3650" "filterHostsFile = FILTERHOSTS.TXT"
     "filterAutoUpdateURL = file:///storage/emulated/0/Android/media/$PKG/$name"
     "filterAutoUpdateURL_IDs = dumbtv" "filterAutoUpdateURL_categories = dumbtv"
-    "filterAutoUpdateURL_switchs = true")
+    "filterAutoUpdateURL_switchs = true" "showInitialInfoPopUp = false")
   [[ $FILTER_AUTOSTART == 0 ]] && lines+=("AUTOSTART = false")
   # Less traffic, a calmer log. The reboot at the end brings them back.
   for i in $VPN_APPS; do dev am force-stop "$i" >/dev/null 2>&1; done

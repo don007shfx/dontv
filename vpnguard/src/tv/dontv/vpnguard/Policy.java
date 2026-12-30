@@ -52,7 +52,7 @@ final class Policy {
     void connectedByUs() { ours = true; }
     void waive() { waived = true; }
 
-    /** @param sound something is playing: LastWave keeps playing behind the home screen. */
+    /** @param sound something is playing: a music app may keep playing behind the home screen. */
     Do next(Vpn vpn, boolean sound, long now) {
         if (chosenInFront()) return vpn == Vpn.PROTON || waived ? Do.NOTHING : Do.CONNECT;
         if (vpn == Vpn.PROTON) {

@@ -51,7 +51,10 @@ final class Cover {
             WindowManager.LayoutParams p = new WindowManager.LayoutParams(
                     WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
                     WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.OPAQUE);
+                    // Not touchable: Android does not report windows behind a touchable one, and
+                    // Filter.pressRestart has to find the filter's. The remote's keys still come here.
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                    PixelFormat.OPAQUE);
             windows.addView(box, p);
             box.requestFocus();
             shown = box;

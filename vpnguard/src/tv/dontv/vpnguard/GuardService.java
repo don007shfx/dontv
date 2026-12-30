@@ -37,8 +37,9 @@ public final class GuardService extends AccessibilityService implements Cover.Ke
     private static final long IDLE_TICK_MS = 5_000;
     private static final long PRESS_AGAIN_MS = 8_000;
     private static final long CONNECT_TIMEOUT_MS = 45_000;
-    private static final long FILTER_TIMEOUT_MS = 20_000;
-    private static final long FILTER_RETRY_MS = 15 * 60_000;
+    private static final long FILTER_TIMEOUT_MS = 30_000;
+    private static final long FILTER_RESTART_MS = 5_000;
+    private static final long FILTER_RETRY_MS = 2 * 60_000;
 
     private enum Busy { NO, CONNECTING, FAILED, STARTING_FILTER }
 
@@ -137,6 +138,12 @@ public final class GuardService extends AccessibilityService implements Cover.Ke
                     if (vpn != Policy.Vpn.FILTER) filterNotBefore = now + FILTER_RETRY_MS;
                     performGlobalAction(GLOBAL_ACTION_HOME);
                     done();
+                } else if (now - busySince > FILTER_RESTART_MS && now - pressedAt > PRESS_AGAIN_MS) {
+                    // Until it works: the screen may still be opening.
+                    if (Filter.pressRestart(this)) {
+                        Log.i(TAG, "pressed RESTART in personalDNSfilter");
+                        pressedAt = now;
+                    }
                 }
                 break;
             default:

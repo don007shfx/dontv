@@ -28,7 +28,7 @@ def app(system=False):
 class VpnTest(unittest.TestCase):
     def tv(self, tmp, **extra):
         return FakeTv(tmp, conf=SWAP, a11y_dump=BOUND, packages={"ch.protonvpn.android": app()},
-                      installs={"package": "tv.dontv.vpnguard", "versionCode": 1}, **extra)
+                      installs={"package": "tv.dontv.vpnguard", "versionCode": 5}, **extra)
 
     def test_on_keeps_the_home_guard_and_frees_the_vpn_slot(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -115,7 +115,7 @@ class ProfileTest(unittest.TestCase):
     def test_one_script_runs_with_the_tvs_own_record(self):
         with tempfile.TemporaryDirectory() as tmp:
             adb = Path(tmp) / "adb"
-            adb.write_text("#!/bin/sh\ncase \"$*\" in devices) echo '192.0.2.7:5555 device' ;;\n"
+            adb.write_text("#!/bin/sh\ncase \"$*\" in devices) echo '203.0.113.7:5555 device' ;;\n"
                            "*serialno*) echo SERIAL1 ;; *model*) echo AFTX ;; esac\n", newline="\n")
             adb.chmod(0o755)
             scripts = Path(tmp) / "scripts"
@@ -128,11 +128,11 @@ class ProfileTest(unittest.TestCase):
             (scripts / "updates.sh").chmod(0o755)
 
             def run(*args):
-                return subprocess.run(["bash", (scripts / "setup.sh").as_posix(), "192.0.2.7", *args],
+                return subprocess.run(["bash", (scripts / "setup.sh").as_posix(), "203.0.113.7", *args],
                                       env=dict(os.environ, ADB=adb.as_posix()), capture_output=True, text=True)
             r = run("updates", "allow", "-y")
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-            self.assertIn("ran allow -y | 192.0.2.7:5555 | SERIAL1 | standard.conf", r.stdout)
+            self.assertIn("ran allow -y | 203.0.113.7:5555 | SERIAL1 | standard.conf", r.stdout)
             for wrong in ("nope", "../setup", "setup"):
                 self.assertEqual(run(wrong).returncode, 2)
 
