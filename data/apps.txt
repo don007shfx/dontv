@@ -33,10 +33,11 @@ SportzX                     com.sportzx.live
 Flix Vision                 flix.com.vision
 CinemaHQ                    com.app.mlounge
 TiviMate                    ar.tvplayer.tv
-AuraMusic                   com.auramusic.app
+Audify                      com.music.audify.tv
+Music & More                com.amazon.audiohome
 Weather                     com.macropinch.swan
 TV Cast (Fire TV)           de.twokit.castbrowserfiretv
 AirScreen                   com.ionitech.airscreen
 SmartTube                   org.smarttube.stable
 MovieBoxTV                  com.community.mbox.tv
-Jellyfin                    org.jellyfin.mobile
+Jellyfin (phone version)    org.jellyfin.mobile

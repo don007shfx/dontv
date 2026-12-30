@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.media.AudioManager;
@@ -19,6 +20,7 @@ import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -52,11 +54,14 @@ public final class GuardService extends AccessibilityService implements Cover.Ke
     private long busySince;
     private long pressedAt;
     private long filterNotBefore;
+    private boolean saved;
+    private String savedFront = "";
 
     @Override protected void onServiceConnected() {
         proton = new Proton(this);
         cover = new Cover(this);
         configure();
+        resume();
         proton.attach();
         Log.i(TAG, "ready, vpn " + vpn());
         schedule(IDLE_TICK_MS);
@@ -88,6 +93,30 @@ public final class GuardService extends AccessibilityService implements Cover.Ke
         if (cover != null) cover.hide();
         if (proton != null) proton.detach();
         return super.onUnbind(intent);
+    }
+
+    private SharedPreferences memory() { return getSharedPreferences("guard", MODE_PRIVATE); }
+
+    private int boot() { return Settings.Global.getInt(getContentResolver(), Settings.Global.BOOT_COUNT, 0); }
+
+    /** What it knew before a restart in the same boot; after a reboot no VPN is left to look after. */
+    private void resume() {
+        SharedPreferences m = memory();
+        saved = m.getInt("boot", -1) == boot() && m.getBoolean("ours", false);
+        savedFront = m.getString("front", "");
+        if (!saved) return;
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        String now = root == null || root.getPackageName() == null ? "" : root.getPackageName().toString();
+        policy.resume(true, now.isEmpty() || now.equals(getPackageName()) ? savedFront : now,
+                SystemClock.elapsedRealtime());
+        Log.i(TAG, "restarted with Proton VPN connected by this app, in front: " + policy.front());
+    }
+
+    private void remember(boolean ours) {
+        if (ours == saved && (!ours || policy.front().equals(savedFront))) return;
+        saved = ours;
+        savedFront = policy.front();
+        memory().edit().putInt("boot", boot()).putBoolean("ours", ours).putString("front", savedFront).apply();
     }
 
     private void configure() {
@@ -148,6 +177,7 @@ public final class GuardService extends AccessibilityService implements Cover.Ke
                 break;
             default:
                 act(vpn, now);
+                if (busy == Busy.NO) remember(policy.ours());
         }
         schedule(busy == Busy.NO ? IDLE_TICK_MS : TICK_MS);
     }
@@ -158,6 +188,7 @@ public final class GuardService extends AccessibilityService implements Cover.Ke
             case CONNECT:
                 Log.i(TAG, policy.front() + " is in front, connecting Proton VPN (was " + vpn + ")");
                 begin(Busy.CONNECTING, now);
+                remember(true);
                 cover.show(R.string.connecting, R.string.connecting_hint, this);
                 proton.pressConnect();
                 pressedAt = now;

@@ -111,6 +111,18 @@ class SiteTest(unittest.TestCase):
                 self.assertIn(cmd, start)
         self.assertIn("https://github.com/don007shfx/dontv.git", start)
 
+    def test_the_launcher_runs_this_repos_setup(self):
+        data = (self.out / "dontv-setup.cmd").read_bytes()
+        self.assertEqual(data.count(b"\n"), data.count(b"\r\n"))  # cmd.exe misreads bare LF
+        text = data.decode("ascii")
+        self.assertIn("https://github.com/don007shfx/dontv.git", text)
+        self.assertIn('-File "%DIR%\\setup.ps1"', text)
+        # Microsoft Defender blocks a launcher that runs a script straight from the web.
+        self.assertNotRegex(text, r"(?i)\b(irm|iex|iwr|invoke-)")
+        one_line = "irm https://raw.githubusercontent.com/don007shfx/dontv/main/setup.ps1 | iex"
+        for page in ((self.out / "start.html").read_text(), (ROOT / "README.md").read_text()):
+            self.assertIn(one_line, page)
+
     def test_build_runs_from_the_command_line(self):
         with tempfile.TemporaryDirectory() as d:
             subprocess.run([sys.executable, str(ROOT / "site" / "build.py"), d + "/out"], check=True,

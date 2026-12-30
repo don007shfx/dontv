@@ -247,6 +247,9 @@ def build(out):
     (out / "assets" / "screens").mkdir(parents=True)
     shutil.copy(SITE / "style.css", out / "style.css")
     shutil.copy(SITE / "favicon.svg", out / "favicon.svg")
+    # Bytes, so the launcher keeps the CRLF line ends cmd.exe needs.
+    text = (SITE / "files" / "dontv-setup.cmd").read_bytes().replace(b"\r\n", b"\n")
+    (out / "dontv-setup.cmd").write_bytes(text.replace(b"\n", b"\r\n"))
     assets = ROOT / "docs" / "assets"
     for f in ("logo-light.svg", "logo-dark.svg", "hero.png"):
         shutil.copy(assets / f, out / "assets" / f)

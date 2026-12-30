@@ -142,6 +142,9 @@ updates blocked. In PowerShell on a Windows PC:
 irm https://raw.githubusercontent.com/don007shfx/dontv/main/setup.ps1 | iex
 ```
 
+Or download the launcher from [the website](https://don007shfx.github.io/dontv/start.html#windows)
+and double-click it.
+
 It finds the Fire TVs on your network, lists their names and addresses, and asks which ones to
 set up. Then it sets them up one after another:
 
@@ -172,7 +175,8 @@ covers TVs that announce themselves anywhere on the network, plus every address 
 first three numbers with this computer; `--network A.B.C` looks at another range.
 
 Things only you can do on each TV: press **Get** on the Appstore pages it opens, sign in to
-Proton VPN once, and install any app in `VPN_APPS` that is not in the Appstore.
+Proton VPN once, and install the apps in `VPN_APPS` that
+have no official download. TiviMate is installed and kept up to date for you.
 
 | Later, per TV | |
 |---|---|

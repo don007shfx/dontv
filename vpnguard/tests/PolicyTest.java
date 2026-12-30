@@ -49,6 +49,18 @@ public final class PolicyTest {
         is(Policy.Do.NOTHING, p.next(Policy.Vpn.PROTON, false, 999_999), "a vpn the person connected stays");
 
         p = policy();
+        p.resume(true, "home", 1_000);
+        is(Policy.Do.NOTHING, p.next(Policy.Vpn.PROTON, false, 30_999), "restarted on the home screen: grace");
+        is(Policy.Do.DISCONNECT, p.next(Policy.Vpn.PROTON, false, 31_000), "restarted: still its own vpn");
+        p = policy();
+        p.resume(true, "a.sports", 1_000);
+        is(Policy.Do.NOTHING, p.next(Policy.Vpn.PROTON, false, 999_999), "restarted while a chosen app is in front");
+        p.front("home", 1_000_000);
+        is(Policy.Do.DISCONNECT, p.next(Policy.Vpn.PROTON, false, 1_030_000), "and left it afterwards");
+        is(Policy.Do.START_FILTER, p.next(Policy.Vpn.NONE, false, 1_031_000), "filter back after a restart");
+        is(false, p.ours(), "nothing left to remember");
+
+        p = policy();
         p.front("a.sports", 0);
         p.waive();
         is(Policy.Do.NOTHING, p.next(Policy.Vpn.NONE, false, 1), "went on without the vpn");

@@ -13,7 +13,8 @@ You need:
 For the standard setup, `setup.ps1` in the repository's root is all you need:
 
 ```powershell
-.\setup.ps1 <tv-ip>
+.\setup.ps1              # finds the TVs and asks which
+.\setup.ps1 <tv-ip>      # one TV
 ```
 
 For single scripts, from the repository folder:
