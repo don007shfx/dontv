@@ -136,25 +136,40 @@ root:
 ## One command per TV
 
 The standard setup: debloat, dontv home, the apps, Proton VPN for chosen apps, and Fire OS
-updates blocked. In PowerShell on a Windows PC, with the TV's IP address:
+updates blocked. In PowerShell on a Windows PC:
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/don007shfx/dontv/main/setup.ps1))) <tv-ip>
+irm https://raw.githubusercontent.com/don007shfx/dontv/main/setup.ps1 | iex
+```
+
+It finds the Fire TVs on your network, lists their names and addresses, and asks which ones to
+set up. Then it sets them up one after another:
+
+```
+   1  <tv-ip>          Living Room                  AFTKRT     ready
+   2  <tv-ip>          Bedroom                      AFTKA      will ask you to press Allow on the TV
+   -  <tv-ip>          Kitchen                      AFTSS      ADB debugging is off
+Which TVs? Numbers such as "1 3", "all", "r" to search again, Enter to quit:
 ```
 
 On macOS or Linux, or from a clone:
 
 ```sh
-./scripts/setup.sh <tv-ip>             # --dry-run shows the plan, -y skips the questions
+./scripts/setup.sh                     # find the TVs and pick; --dry-run shows the plan, -y skips the questions
+./scripts/setup.sh <tv-ip>             # one TV, by address
 ```
 
-It takes about 10 minutes and reboots the TV twice. Running it again is safe. Before the
+It takes about 10 minutes per TV and reboots each twice. Running it again is safe. Before the
 first run, turn on ADB debugging on the TV ([Quick start](#quick-start)) and press **Allow**
 when it asks.
 
 What it installs, keeps and **uninstalls** is in
 [profiles/standard.conf](profiles/standard.conf). Read `REMOVE_EXTRA` there before running it
 on a TV that is not yours: uninstalled apps lose their logins and data.
+
+A TV that is missing from the list is usually asleep, or this computer is on a VPN. The search
+covers TVs that announce themselves anywhere on the network, plus every address that shares its
+first three numbers with this computer; `--network A.B.C` looks at another range.
 
 Things only you can do on each TV: press **Get** on the Appstore pages it opens, sign in to
 Proton VPN once, and install any app in `VPN_APPS` that is not in the Appstore.
