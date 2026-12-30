@@ -21,6 +21,7 @@ name_of() { app_name "$1" | grep . || echo "$1"; }
 if [[ $STATUS == 1 ]]; then
   step "apps"
   wanted="$STORE_APPS $VPN_APPS org.smarttube.stable com.amazon.firebat"
+  [[ $AURAMUSIC == 1 ]] && wanted="$wanted $AURA_PKG"
   for p in $(printf '%s\n' $wanted | awk '!seen[$0]++'); do
     if present "$p"; then printf '  %-10s %s\n' ok "$(name_of "$p")"
     else printf '  %-10s %s (%s)\n' missing "$(name_of "$p")" "$p"; fi
