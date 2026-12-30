@@ -37,6 +37,10 @@ in [AGENTS.md](../AGENTS.md) before adding one.
 | `com.amazon.dp.logger` | Device-platform logging | None noticed | safe | disabled |
 | `com.amazon.logan` | Log upload agent | None noticed | safe | disabled |
 | `com.amazon.neo.minerva.logcat` | Logcat collection for Minerva telemetry | None noticed | safe | disabled |
+| `com.amazon.neo.minerva` | Uploads Minerva metrics | None noticed | — | disabled |
+| `com.amazon.device.telemetry.emitter` | Sends device telemetry | None noticed | — | disabled |
+| `com.amazon.wifilocker` | Saves Wi-Fi passwords to the Amazon account | New Amazon devices do not get the Wi-Fi password by themselves | — | disabled |
+| `com.amazon.tv.earlyaccess` | Early-access placeholder | None noticed | — | disabled |
 | `com.amazon.connectivitydiag` | Network diagnostics | None noticed | safe | disabled |
 | `com.amazon.hybridadidservice` | Advertising ID service | Apps get no Amazon ad ID | safe | disabled |
 | `com.amazon.kso.blackbird` | "Special Offers" ads | Fewer ads | safe | disabled |
@@ -71,9 +75,11 @@ in [AGENTS.md](../AGENTS.md) before adding one.
 | `com.amazon.device.metrics` | Device metrics upload | Cannot be disabled (Fire OS refuses) | protected | protected |
 | `com.amazon.device.crashmanager` | Crash report upload | Cannot be disabled (Fire OS refuses) | protected | protected |
 | `com.amazon.device.logmanager` | Log manager | Cannot be disabled (Fire OS refuses) | protected | — |
-| `com.amazon.adep` | Analytics/data event pipeline | Cannot be disabled (Fire OS refuses) | protected | — |
+| `com.amazon.adep` | Analytics/data event pipeline | Cannot be disabled (Fire OS refuses) | protected | protected |
 | `com.amazon.tv.csapp` | Customer-service data collection | Cannot be disabled (Fire OS refuses) | protected | protected |
-| `com.fireos.usagestats.proxy` | App usage stats | Cannot be disabled (Fire OS refuses) | protected | — |
+| `com.fireos.usagestats.proxy` | App usage stats | Cannot be disabled (Fire OS refuses) | protected | protected |
+| `com.amazon.diode` | Diagnostics, collected and uploaded on a schedule | Cannot be disabled (Fire OS refuses) | protected | protected |
+| `com.fireos.arcus.proxy` | Remote configuration and experiments | Cannot be disabled (Fire OS refuses) | protected | protected |
 | `com.amazon.ftvads.deeplinking` | Deep links from home-screen ads | Cannot be disabled (Fire OS refuses) | protected | protected |
 | `com.amazon.tv.launcher` | Home screen (also hosts Settings). Do not disable without a replacement launcher | — | keep | never |
 | `com.amazon.firehomestarter` | Home screen (also hosts Settings). Do not disable without a replacement launcher | — | keep | never |
@@ -132,7 +138,7 @@ deliberately does not disable on every pass. Each was looked at; before moving o
 | `com.amazon.spiderpork` | "metrics transport" (couch-tv's privacy list, older dumbtv wording) | It is Amazon Luna on current builds: it owns the `luna:` scheme and Luna's app links and has a launcher activity (`catalog/devices/fireos-amazon-aftss.yaml`). Disabling it removes Luna, so it is in `user-apps.txt` and goes only when named. |
 | `com.amazon.tv.ftvambient` | Ambient Experience (art and widgets when idle) | A feature people choose to use, not telemetry. Not on any list; turn it off in Settings > Display & Sounds > Ambient Experience. |
 | `com.amazon.recess`, `com.amazon.naatyam` | games hub, India content stub | Safe on debloatfiretv's TV, but not on the TVs dontv's lists were checked on. A package that is not on the device is never added. |
-| `com.amazon.device.logmanager`, `com.amazon.adep`, `com.fireos.usagestats.proxy` | log manager, analytics pipeline, usage stats | Fire OS refuses `pm disable-user` for them on debloatfiretv's TV. They are not in `protected.txt` yet because no dontv run has confirmed them; the DNS filter is what stops their uploads. |
+| `com.amazon.device.logmanager` | log manager | Fire OS refuses `pm disable-user` for it, and it shares the system's own user id, so its background work cannot be limited without limiting the system. The DNS filter is what stops its uploads. |
 | `com.amazon.client.metrics`, `com.amazon.metrics` | metrics clients | Seen on one TCL build only (`catalog/devices/fireos-tcl-aftche92d8.yaml`) and not checked anywhere else. |
 | `com.amazon.vizzini`, `com.amazon.storm.lightning.tutorial` | Alexa voice UI, tutorial | Never touched: see the table above (the remote warning, and the phone app's pairing PIN). |
 
