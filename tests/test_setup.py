@@ -28,7 +28,7 @@ def app(system=False):
 class VpnTest(unittest.TestCase):
     def tv(self, tmp, **extra):
         return FakeTv(tmp, conf=SWAP, a11y_dump=BOUND, packages={"ch.protonvpn.android": app()},
-                      installs={"package": "tv.dontv.vpnguard", "versionCode": 5}, **extra)
+                      installs={"package": "tv.dontv.vpnguard", "versionCode": 6}, **extra)
 
     def test_on_keeps_the_home_guard_and_frees_the_vpn_slot(self):
         with tempfile.TemporaryDirectory() as tmp:

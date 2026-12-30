@@ -50,6 +50,17 @@ final class Policy {
     boolean chosenInFront() { return chosen.contains(front); }
     boolean atHome() { return front.isEmpty() || homes.contains(front); }
     void connectedByUs() { ours = true; }
+    boolean ours() { return ours; }
+
+    /**
+     * Fire OS ends and restarts this service when memory runs short. Without what it knew, a
+     * VPN it connected would look like one the person connected, and would stay on.
+     */
+    void resume(boolean wasOurs, String inFront, long now) {
+        ours = wasOurs;
+        front = inFront;
+        since = now;
+    }
     void waive() { waived = true; }
 
     /** @param sound something is playing: a music app may keep playing behind the home screen. */

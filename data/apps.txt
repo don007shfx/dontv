@@ -40,4 +40,4 @@ TV Cast (Fire TV)           de.twokit.castbrowserfiretv
 AirScreen                   com.ionitech.airscreen
 SmartTube                   org.smarttube.stable
 MovieBoxTV                  com.community.mbox.tv
-Jellyfin                    org.jellyfin.mobile
+Jellyfin (phone version)    org.jellyfin.mobile

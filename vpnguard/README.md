@@ -22,6 +22,8 @@ of the time. Plain Java, no libraries, 33 KB, **no internet permission**.
 - If Proton is not up within 45 s the cover says so: **OK** goes on without the VPN, **Back**
   goes home.
 - A connection you made yourself in Proton is never disconnected.
+- It remembers across a restart that it connected Proton, because Fire OS ends apps when memory
+  runs short.
 
 ## Limits
 
@@ -29,8 +31,9 @@ of the time. Plain Java, no libraries, 33 KB, **no internet permission**.
   already use the normal connection. After that, Proton's own kill switch settings apply.
 - Fire OS updates are not blocked while Proton is connected.
 - It reads which app is in front from Android's accessibility events. It may
-  read window content, and uses that for one thing: pressing RESTART in personalDNSfilter
-  (`Filter.java`). No other app's window is looked into, and it has no way to send anything.
+  read window content, and uses that for two things: pressing RESTART in personalDNSfilter
+  (`Filter.java`), and the name of the app in front when Fire OS has restarted the guard while
+  Proton was on. No other app's content is looked into, and it has no way to send anything.
 
 ## Setup and build
 
