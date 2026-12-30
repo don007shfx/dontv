@@ -133,7 +133,10 @@ printf '\n\033[1mconnect\033[0m\n'
 connect_tv "$TV" || exit 1
 
 # One folder per TV, so each keeps its own snapshot and record for repair.sh and restore.sh.
-serial=$("$ADB" -s "$TV" shell getprop ro.serialno </dev/null | tr -d '\r')
+for _ in 1 2 3; do  # adb drops a call now and then, see dev in lib.sh
+  serial=$("$ADB" -s "$TV" shell getprop ro.serialno </dev/null 2>/dev/null | tr -d '\r')
+  [[ -z $serial ]] || break
+done
 [[ $serial =~ ^[A-Za-z0-9._-]+$ ]] || { echo "error: could not read the TV's serial number" >&2; exit 1; }
 export ADB ADB_SERIAL=$TV CONF=$PROFILE REPORT=$ROOT/report/$serial
 echo "  $("$ADB" -s "$TV" shell getprop ro.product.model </dev/null | tr -d '\r') at $TV, profile ${PROFILE#"$ROOT"/}"

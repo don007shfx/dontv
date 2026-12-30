@@ -264,7 +264,20 @@ note() { printf '  %s\n' "$*" >&2; }
 ask_note() { printf '  %s\n' "$*"; }
 die()  { printf 'error: %s\n' "$*" >&2; exit 1; }
 
-dev()  { "$ADB" -s "$SERIAL" shell "$@" 2>&1 </dev/null; }
+# On Windows about one call in 40 dies between adb and its own server, before the TV answers:
+# "protocol fault (couldn't read status): connection reset". Taken as the answer, that text
+# turned a Fire OS 8 stick into "Fire OS 5", so the call is made again.
+dev() {
+  local out rc try
+  for try in 1 2 3 4; do
+    rc=0
+    out=$("$ADB" -s "$SERIAL" shell "$@" 2>&1 </dev/null) || rc=$?
+    [[ $rc != 0 && $try != 4 && $out == *"protocol fault (couldn't read status)"* ]] || break
+    sleep 0.3
+  done
+  [[ -z $out ]] || printf '%s\n' "$out"
+  return $rc
+}
 dev1() { dev "$@" | head -1 | tr -d '\r'; }
 
 # A dropped connection must not look like "package absent". adb's exit status cannot tell
