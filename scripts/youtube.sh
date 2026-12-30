@@ -55,6 +55,14 @@ if [[ $DRY_RUN == 1 ]]; then
 fi
 confirm "Replace YouTube with SmartTube on $SERIAL?" || die "cancelled"
 
+installed_code() { dev "dumpsys package $PKG" | sed -n 's/.*versionCode=\([0-9]*\).*/\1/p' | head -1; }
+code=$(installed_code)
+if [[ ${code:-0} -ge $APK_VERSION_CODE ]]; then
+step "app"
+note "SmartTube is already installed (versionCode $code)"
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/dumbtv-yt.XXXXXX") || die "could not create a temp dir"
+trap 'rm -rf "$WORK"' EXIT
+else
 step "download"
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/dumbtv-yt.XXXXXX") || die "could not create a temp dir"
 trap 'rm -rf "$WORK"' EXIT
@@ -66,7 +74,6 @@ else got=$(shasum -a 256 "$APK" | awk '{print $1}'); fi
 note "checksum ok"
 
 step "app"
-installed_code() { dev "dumpsys package $PKG" | sed -n 's/.*versionCode=\([0-9]*\).*/\1/p' | head -1; }
 # adb's last line is not proof either way: over Wi-Fi the session can drop after the
 # ~30 MB push but before "Success" prints, and the app is installed anyway. That made
 # the first run fail and a re-run pass. What the TV reports afterwards is the answer;
@@ -81,6 +88,7 @@ for attempt in 1 2; do
 done
 [[ ${code:-0} -ge $APK_VERSION_CODE ]] || die "SmartTube is not installed after two attempts: $out"
 note "SmartTube installed (versionCode $code)"
+fi
 
 step "stock app"
 if present "$YT"; then

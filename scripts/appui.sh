@@ -4,10 +4,11 @@
 # by dnsfilter.sh; uses the caller's dev. Must stay bash 3.2 compatible.
 
 # The view nodes on screen, one per line, as uiautomator reports them. A dump fails while the
-# app is busy ("could not get idle state"), so it is retried; returns 1 if none succeeded.
+# app is busy ("could not get idle state"), so it is retried, 15 times unless $1 says
+# otherwise; returns 1 if none succeeded.
 ui_nodes() {
   local xml i
-  for i in $(seq 1 15); do
+  for i in $(seq 1 "${1:-15}"); do
     xml=$(dev 'uiautomator dump /sdcard/dumbtv-ui.xml >/dev/null 2>&1; cat /sdcard/dumbtv-ui.xml; rm -f /sdcard/dumbtv-ui.xml')
     if [[ $xml == *'<node '* ]]; then
       printf '%s\n' "$xml" | tr '>' '\n' | grep '<node '

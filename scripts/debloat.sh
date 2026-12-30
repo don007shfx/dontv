@@ -33,6 +33,14 @@ needed_off() {
   list_of "$(fos never-disable.txt)" | awk '{print $1}' | grep -xF -f <(printf '%s\n' "$off") || true
 }
 
+# The boot guard for apps the owner named. Another launcher they installed answers HOME too,
+# but the TV does not need it: it may go, unless it is the home screen in use.
+named_needed() {
+  boot_needed "$1" || return 1
+  [[ $BOOT_WHY == "answers HOME" && $1 != "$(home_pkg)" ]] && ! is_system "$1" && return 1
+  return 0
+}
+
 # FRAMERATE and QUIET_HOME (dumbtv.conf). A tweak that is on is applied; one that is off
 # but was applied by an earlier run gets the TV's own value back.
 optin_step() {
@@ -85,7 +93,7 @@ if [[ $DRY_RUN == 1 ]]; then
   for p in $REMOVE_EXTRA; do
     protected_by_policy "$p" && { note "$p  SKIP (never-disable list)"; continue; }
     present "$p" || continue
-    if boot_needed "$p"; then note "$p  SKIP (boot guard: $BOOT_WHY)"; continue; fi
+    if named_needed "$p"; then note "$p  SKIP (boot guard: $BOOT_WHY)"; continue; fi
     if is_system "$p"; then note "$p  would be disabled"; else note "$p  would be uninstalled"; fi
   done
   step "opt-in tweaks (dry-run)"
@@ -170,7 +178,7 @@ if [[ -n $REMOVE_EXTRA ]]; then
     if ! present "$p"; then
       printf '  %-46s absent\n' "$p"; continue
     fi
-    if boot_needed "$p"; then
+    if named_needed "$p"; then
       printf '  %-46s SKIP (boot guard: %s)\n' "$p" "$BOOT_WHY"; guarded=$((guarded+1))
       printf '%s\tboot-guard\t%s\n' "$p" "$BOOT_WHY" >> "$log"; GUARDED="$GUARDED $p"; continue
     fi

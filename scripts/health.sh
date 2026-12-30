@@ -120,9 +120,11 @@ always=$(dev1 settings get secure always_on_vpn_app)
 row always-on "$([[ -z $always || $always == null ]] && echo none || echo "$always")"
 row "dns filter" "$(present dnsfilter.android && echo installed || echo 'not installed')"
 vpn_app=$(other_vpn_app)
+row "active now" "$(vpn_owner)"
 [[ -n $vpn_app ]] && row "other vpn" "$vpn_app ($(app_name "$vpn_app" | grep . || echo 'VPN app'))"
 if [[ -n $vpn_app ]] && present dnsfilter.android; then
-  row "" "the DNS filter and $vpn_app both want the one VPN slot; keep one of them"; attention=1
+  if vpnguard_bound; then row "guard" "running: $vpn_app and the DNS filter take turns"
+  else row "" "the DNS filter and $vpn_app both want the one VPN slot; keep one of them, or run vpn.sh"; attention=1; fi
 fi
 
 step "summary"

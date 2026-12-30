@@ -77,14 +77,36 @@ jobs:
           n=$(echo "$dump" | grep -c uses-permission || true)
           [ "$n" -le 3 ] || { echo "expected at most the 3 Fire OS 6 permissions, found $n"; exit 1; }
 
+  vpnguard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: sdk
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" >/dev/null
+      - name: decisions
+        run: |
+          javac -Xlint:all -Werror -d /tmp/guard vpnguard/src/tv/dontv/vpnguard/Policy.java vpnguard/tests/PolicyTest.java
+          java -cp /tmp/guard tv.dontv.vpnguard.PolicyTest
+      - name: build
+        run: ./vpnguard/build.sh --check
+      - name: the shipped apk has no internet permission
+        run: |
+          dump=$("$ANDROID_HOME/build-tools/34.0.0/aapt2" dump permissions vpnguard/dontv-vpnguard.apk)
+          echo "$dump"
+          ! grep -q 'permission.INTERNET' <<<"$dump"
+
   scripts:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: syntax
-        run: for f in scripts/*.sh launcher/*.sh; do bash -n "$f" || exit 1; done
+        run: for f in scripts/*.sh launcher/*.sh vpnguard/*.sh; do bash -n "$f" || exit 1; done
       - name: shellcheck (errors only; the runner ships shellcheck)
-        run: shellcheck -S error scripts/*.sh launcher/*.sh
+        run: shellcheck -S error scripts/*.sh launcher/*.sh vpnguard/*.sh
       - name: offline script tests (no device)
         run: python3 -m unittest discover -s tests -v
       - name: launcher version manifest

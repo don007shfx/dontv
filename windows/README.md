@@ -10,7 +10,13 @@ You need:
 2. [Android platform-tools](https://developer.android.com/tools/releases/platform-tools),
    with the folder holding `adb.exe` on your PATH, or `ADB` set to its full path.
 
-Then, from the repository folder:
+For the standard setup, `setup.ps1` in the repository's root is all you need:
+
+```powershell
+.\setup.ps1 <tv-ip>
+```
+
+For single scripts, from the repository folder:
 
 ```bat
 adb connect <tv-ip>:5555

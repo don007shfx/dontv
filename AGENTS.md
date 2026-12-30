@@ -85,6 +85,18 @@ adb shell getprop ro.build.version.sdk       # 25 Fire OS 6, 28 Fire OS 7, 30 Fi
 `unauthorized` means the TV shows "Allow USB debugging?". A person has to press
 Allow (and tick "Always allow"). Tell them, and do not retry in a loop.
 
+## The standard setup
+
+`./scripts/setup.sh <tv-ip>` applies [profiles/standard.conf](profiles/standard.conf), the
+repository owner's own answers, without the interview. Use it only when they ask for their
+standard setup. It uninstalls every app in `REMOVE_EXTRA`: show them the `--dry-run` first on a
+TV it has not run on. `./scripts/setup.sh <tv-ip> <script> [flags]` runs one script with that
+TV's own record in `report/<serial>/`. For anyone else, follow the steps below.
+
+With `VPN_SWAP=1` the DNS filter and Proton VPN take turns ([vpnguard/README.md](vpnguard/README.md)).
+Never set `always_on_vpn_app` or `FILTER_AUTOSTART=1` there: either one takes the VPN from
+Proton while someone is watching.
+
 ## Step 1: interview the owner
 
 Ask these in plain words and wait for the answers. Read the defaults out; most

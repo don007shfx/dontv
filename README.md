@@ -133,6 +133,45 @@ root:
 - **Leaves your apps alone.** Nothing you watch is removed unless you name it.
 - **Can all be undone** with one command.
 
+## One command per TV
+
+The standard setup: debloat, dontv home, the apps, Proton VPN for chosen apps, and Fire OS
+updates blocked. In PowerShell on a Windows PC, with the TV's IP address:
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/don007shfx/dontv/main/setup.ps1))) <tv-ip>
+```
+
+On macOS or Linux, or from a clone:
+
+```sh
+./scripts/setup.sh <tv-ip>             # --dry-run shows the plan, -y skips the questions
+```
+
+It takes about 10 minutes and reboots the TV twice. Running it again is safe. Before the
+first run, turn on ADB debugging on the TV ([Quick start](#quick-start)) and press **Allow**
+when it asks.
+
+What it installs, keeps and **uninstalls** is in
+[profiles/standard.conf](profiles/standard.conf). Read `REMOVE_EXTRA` there before running it
+on a TV that is not yours: uninstalled apps lose their logins and data.
+
+Things only you can do on each TV: press **Get** on the Appstore pages it opens, sign in to
+Proton VPN once, and install any app in `VPN_APPS` that is not in the Appstore.
+
+| Later, per TV | |
+|---|---|
+| `./scripts/setup.sh <tv-ip> health` | what is on, what drifted, who holds the VPN |
+| `./scripts/setup.sh <tv-ip> repair` | put back what a Fire OS update undid |
+| `./scripts/setup.sh <tv-ip> updates allow` | let Fire OS update; `updates block` stops it again |
+| `./scripts/setup.sh <tv-ip> vpn status` | the apps that start Proton VPN |
+| `./scripts/setup.sh <tv-ip> restore` | undo everything except uninstalled apps |
+
+**Proton VPN by app.** Opening one of `VPN_APPS` connects Proton VPN, and leaving it
+disconnects again. The update blocker is a VPN too and Android runs one at a time, so the two
+take turns: updates are blocked except while Proton is connected. A small helper without
+internet access does this; [vpnguard/README.md](vpnguard/README.md) explains how, and its limits.
+
 ## Quick start
 
 You need a computer with [`adb`](https://developer.android.com/tools/releases/platform-tools)

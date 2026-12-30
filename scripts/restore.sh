@@ -154,6 +154,15 @@ while read -r _ _ file; do
 done < <(FRAMERATE=0 QUIET_HOME=0 optin_tweaks)
 [[ $undone -gt 0 ]] || note "none were applied"
 
+if present "$VPNGUARD_PKG"; then
+  step "VPN guard"
+  vpnguard_service off
+  acmd settings delete global dontv_vpn_apps >/dev/null
+  acmd settings delete global dontv_vpn_filter >/dev/null
+  acmd pm uninstall --user 0 "$VPNGUARD_PKG" >/dev/null
+  note "removed; Proton VPN stays installed"
+fi
+
 # The filter also starts from its own boot receiver, so clearing always_on_vpn_app
 # alone leaves it filtering after the reboot. Disabling it stops the VPN, which can
 # cut a network adb session, so it goes last.

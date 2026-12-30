@@ -9,3 +9,5 @@ video/
 __pycache__/
 *.pyc
 _site/
+vpnguard/build/
+*.keystore

@@ -14,7 +14,7 @@ fail=0
 # DNSFILTER=1 but another VPN app (Proton VPN, ...) kept dnsfilter.sh from installing the
 # filter: there is nothing to check, and that is not a failure.
 vpn_app=""
-if [[ $DNSFILTER == 1 ]] && ! present dnsfilter.android; then vpn_app=$(other_vpn_app); fi
+if [[ $VPN_SWAP == 0 && $DNSFILTER == 1 ]] && ! present dnsfilter.android; then vpn_app=$(other_vpn_app); fi
 printf '\n%-10s %-38s %s\n' '' host result
 printf '%-10s %-38s %s\n' '----------' '--------------------------------------' '----------------------'
 
@@ -287,6 +287,14 @@ else
     else
       printf '%-10s %-38s %s\n' FAIL vpn "${vpn:-unset}; no tun interface up; open personalDNSfilter once, then reboot"; fail=1
     fi
+  fi
+fi
+
+if [[ -n $VPN_APPS ]]; then
+  if vpnguard_bound; then
+    printf '%-10s %-38s %s\n' ok vpn-guard "running for $(dev1 settings get global dontv_vpn_apps | tr ',' '\n' | grep -c .) apps"
+  else
+    printf '%-10s %-38s %s\n' FAIL vpn-guard "not running; run ./scripts/vpn.sh -y"; fail=1
   fi
 fi
 
