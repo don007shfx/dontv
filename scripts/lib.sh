@@ -38,6 +38,10 @@ load_conf() {
   HOME_APP=${HOME_APP:-dumbtv}
   FRAMERATE=${FRAMERATE:-0}
   QUIET_HOME=${QUIET_HOME:-0}
+  VPN_SWAP=${VPN_SWAP:-0}
+  VPN_APPS=${VPN_APPS:-}
+  STORE_APPS=${STORE_APPS:-}
+  AURAMUSIC=${AURAMUSIC:-0}
   [[ -f $CONF ]] && source "$CONF"
   KEEP_APPS=${KEEP_APPS:-}; REMOVE_EXTRA=${REMOVE_EXTRA:-}
   PRIME=${PRIME:-1}; ALEXA=${ALEXA:-1}; LAUNCHER=${LAUNCHER:-1}; DNSFILTER=${DNSFILTER:-1}
@@ -45,6 +49,10 @@ load_conf() {
   FILTER_AUTOSTART=${FILTER_AUTOSTART:-1}
   DNS_UPSTREAM=${DNS_UPSTREAM:-}
   HOME_APP=${HOME_APP:-dumbtv}; FRAMERATE=${FRAMERATE:-0}; QUIET_HOME=${QUIET_HOME:-0}
+  VPN_SWAP=${VPN_SWAP:-0}; VPN_APPS=${VPN_APPS:-}; STORE_APPS=${STORE_APPS:-}; AURAMUSIC=${AURAMUSIC:-0}
+  # dontv home wakes the filter every 15 minutes; with the filter's own autostart on, each
+  # wake would take the VPN slot from Proton while someone is watching.
+  if [[ $VPN_SWAP == 1 ]]; then FILTER_AUTOSTART=0; fi
   case $HOME_APP in dumbtv|projectivy) ;; *) die "HOME_APP must be dumbtv or projectivy in $CONF, got '$HOME_APP'" ;; esac
 }
 
@@ -256,7 +264,20 @@ note() { printf '  %s\n' "$*" >&2; }
 ask_note() { printf '  %s\n' "$*"; }
 die()  { printf 'error: %s\n' "$*" >&2; exit 1; }
 
-dev()  { "$ADB" -s "$SERIAL" shell "$@" 2>&1 </dev/null; }
+# On Windows about one call in 40 dies between adb and its own server, before the TV answers:
+# "protocol fault (couldn't read status): connection reset". Taken as the answer, that text
+# turned a Fire OS 8 stick into "Fire OS 5", so the call is made again.
+dev() {
+  local out rc try
+  for try in 1 2 3 4; do
+    rc=0
+    out=$("$ADB" -s "$SERIAL" shell "$@" 2>&1 </dev/null) || rc=$?
+    [[ $rc != 0 && $try != 4 && $out == *"protocol fault (couldn't read status)"* ]] || break
+    sleep 0.3
+  done
+  [[ -z $out ]] || printf '%s\n' "$out"
+  return $rc
+}
 dev1() { dev "$@" | head -1 | tr -d '\r'; }
 
 # A dropped connection must not look like "package absent". adb's exit status cannot tell
@@ -445,6 +466,13 @@ is_system() {
   tr -d '\r' <<<"$out" | grep -qx "package:$1"
 }
 
+# `adb connect` to a TV that is already connected can hang for good when another program's
+# adb server is the one running, so it gets a time limit where the shell has GNU timeout.
+adb_connect() {
+  if timeout --version 2>/dev/null | grep -q GNU; then timeout "${CONNECT_SECONDS:-15}" "$ADB" connect "$1" 2>&1 </dev/null
+  else "$ADB" connect "$1" 2>&1 </dev/null; fi
+}
+
 reboot_wait() {
   if [[ ${NO_REBOOT:-0} == 1 ]]; then
     note "not rebooting (--no-reboot): reboot the TV before the next step"
@@ -459,7 +487,7 @@ reboot_wait() {
   for i in $(seq 1 30); do
     # Some Fire OS 8 TVs come back with ADB debugging switched off: the address answers and
     # refuses port 5555 (#191, #192). Switching it off and on lets this wait carry on.
-    case $("$ADB" connect "$SERIAL" 2>&1) in
+    case $(adb_connect "$SERIAL") in
       *refused*) refused=$((refused+1)) ;;
       *) refused=0 ;;
     esac
@@ -514,11 +542,45 @@ adb_reconnect() {
     [[ $("$ADB" -s "$SERIAL" get-state 2>/dev/null) == device && $(dev1 echo ok) == ok ]] && return 0
     if [[ $SERIAL == *:* ]]; then
       "$ADB" disconnect "$SERIAL" >/dev/null 2>&1
-      "$ADB" connect "$SERIAL" >/dev/null 2>&1
+      adb_connect "$SERIAL" >/dev/null
     fi
     sleep 3
   done
   die "lost adb to $SERIAL; check the TV is on, then run this again"
+}
+
+file_sha256() {
+  if command -v sha256sum >/dev/null; then sha256sum "$1" | awk '{print $1}'
+  else shasum -a 256 "$1" | awk '{print $1}'; fi
+}
+
+# The helper that connects Proton VPN for chosen apps (vpnguard/, scripts/vpn.sh).
+VPNGUARD_PKG=tv.dontv.vpnguard
+VPNGUARD_SERVICE=$VPNGUARD_PKG/$VPNGUARD_PKG.GuardService
+vpnguard_bound() { grep -q 'label=dontv VPN guard' <<<"$(dev 'dumpsys accessibility')"; }
+# Adds or removes its accessibility service, keeping every other one. Taken off first: that
+# makes Android bind it again after the app was replaced.
+vpnguard_service() {
+  local cur
+  cur=$(dev1 settings get secure enabled_accessibility_services)
+  [[ $cur == null ]] && cur=""
+  cur=$(printf '%s' "$cur" | tr ':' '\n' | { grep -vxF -e "$VPNGUARD_SERVICE" -e "$VPNGUARD_PKG/.GuardService" -e '' || true; } | paste -sd: -)
+  if [[ -n $cur ]]; then acmd settings put secure enabled_accessibility_services "$cur" >/dev/null
+  else acmd settings delete secure enabled_accessibility_services >/dev/null; fi
+  [[ $1 == on ]] || return 0
+  [[ $DRY_RUN == 1 ]] || sleep 1
+  acmd settings put secure enabled_accessibility_services "${cur:+$cur:}$VPNGUARD_SERVICE" >/dev/null
+  acmd settings put secure accessibility_enabled 1 >/dev/null
+}
+
+# Package that holds the VPN slot now, or "none". The network's owner uid is what counts:
+# always_on_vpn_app is empty when an app starts its own VPN.
+vpn_owner() {
+  local uid p
+  uid=$(dev 'dumpsys connectivity' | grep -m1 'type: VPN' | sed -n 's/.*Uid: \([0-9][0-9]*\).*/\1/p')
+  [[ -n $uid ]] || { echo none; return 0; }
+  p=$(dev "pm list packages --uid $uid" | tr -d '\r' | sed -n 's/^package:\([^ ]*\).*/\1/p' | head -1)
+  echo "${p:-uid $uid}"
 }
 
 list_of() { sed 's/#.*//; s/[[:space:]]*$//' "$1" | awk 'NF'; }

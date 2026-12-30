@@ -28,3 +28,15 @@ Amazon Kids                 com.amazon.tahoe
 Amazon Luna                 com.amazon.spiderpork
 Projectivy Launcher         com.spocky.projengmenu
 Proton VPN                  ch.protonvpn.android
+AK47 Sports                 app.aksports.live
+SportzX                     com.sportzx.live
+Flix Vision                 flix.com.vision
+CinemaHQ                    com.app.mlounge
+TiviMate                    ar.tvplayer.tv
+AuraMusic                   com.auramusic.app
+Weather                     com.macropinch.swan
+TV Cast (Fire TV)           de.twokit.castbrowserfiretv
+AirScreen                   com.ionitech.airscreen
+SmartTube                   org.smarttube.stable
+MovieBoxTV                  com.community.mbox.tv
+Jellyfin                    org.jellyfin.mobile

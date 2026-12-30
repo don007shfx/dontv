@@ -17,7 +17,9 @@ fi
 
 # personalDNSfilter is a local VPN, and Android runs one VPN at a time: installing it next
 # to Proton VPN (or any other) would push that one aside, or lose the slot to it.
-VPN_APP=$(other_vpn_app)
+# VPN_SWAP=1: scripts/vpn.sh lets the two take turns, so the filter is set up next to it.
+VPN_APP=""
+[[ $VPN_SWAP == 1 ]] || VPN_APP=$(other_vpn_app)
 if [[ -n $VPN_APP ]]; then
   VPN_NAME=$(app_name "$VPN_APP")
   note "another VPN app is on this TV: ${VPN_NAME:-$VPN_APP} ($VPN_APP)"
@@ -45,6 +47,7 @@ LIST=$WORK/blocklist.txt
 DIR=/sdcard/Android/data/$PKG/files/PersonalDNSFilter
 MEDIA=/sdcard/Android/media/$PKG
 SAVED_LIST=
+MARKER=
 
 GW=$(gateway)
 [[ -n $GW ]] || die "could not read the default gateway from 'ip route'"
@@ -121,6 +124,9 @@ acmd appops set $PKG ACTIVATE_VPN allow >/dev/null
 acmd appops set $PKG AUTO_START allow >/dev/null || true
 acmd dumpsys deviceidle whitelist +$PKG >/dev/null
 
+# The VPN guard would open the filter's screen while it is being set up.
+if [[ $VPN_SWAP == 1 ]]; then acmd settings put global dontv_vpn_filter 0 >/dev/null; fi
+
 step "config"
 if [[ $DRY_RUN == 0 ]]; then
   fetch "$CONF_OUT" "$CONF_URL" || die "could not download the upstream config"
@@ -182,7 +188,7 @@ if [[ $DRY_RUN == 0 ]]; then
     sed -i.dumbtv3 's|^AUTOSTART = .*|AUTOSTART = false|' "$CONF_OUT"
     grep -Fqx 'AUTOSTART = false' "$CONF_OUT" ||
       die "config template changed upstream (AUTOSTART did not take) — update scripts/dnsfilter.sh"
-    note "AUTOSTART = false: always-on VPN alone starts the filter"
+    note "AUTOSTART = false: $([[ $VPN_SWAP == 1 ]] && echo "the VPN guard" || echo "always-on VPN alone") starts the filter"
   fi
   note "patched; no list downloads on the TV"
 fi
@@ -233,11 +239,14 @@ drop_old_lists() {
   dev "for f in $MEDIA/dumbtv-blocklist*.txt; do [ \"\$f\" = $MEDIA/$1 ] || rm -f \"\$f\"; done" >/dev/null 2>&1
 }
 
-# The app's log shows the index built for a list of $1 entries. Its main screen is opened
-# again first when BACK has closed it.
+# The filter blocks the marker name that only this run's list holds, or the app's log shows
+# the index built for a list of $1 entries (the log drops lines while it is paused). Its main
+# screen is opened again first when BACK has closed it.
 list_loaded() {
   local log
   adb_reconnect
+  [[ $(dev "ping -c1 -W2 $MARKER" 2>&1 | head -1) =~ (127\.0\.0\.1|0\.0\.0\.0) ]] && return 0
+  log_button run
   log=$(ui_node logOutput)
   if [[ -z $log ]]; then
     dev "am start -n $PKG/.DNSProxyActivity" >/dev/null 2>&1
@@ -247,6 +256,21 @@ list_loaded() {
   [[ $log == *"Building index for $1 entries"* ]]
 }
 
+# The app's log takes the focus back at every new line, so with the filter running TAB never
+# got as far as the settings (seen on an AFTKRT). Its pause button stops that, and this
+# window does take a tap. The button shows a play sign while the log is paused.
+log_button() {
+  local node now=run re='bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]"'
+  node=$(ui_node scrolllock)
+  [[ $node =~ $re ]] || return 0
+  # The sign is at the right end of its row.
+  local x=$((BASH_REMATCH[3] - 20)) y=$(((BASH_REMATCH[2] + BASH_REMATCH[4]) / 2))
+  [[ $node == *' text="'*▶* ]] && now=pause
+  [[ $now == "$1" ]] && return 0
+  dev input tap $x $y >/dev/null
+  sleep 1
+}
+
 # When adb restore is not available: the settings are typed into the app's own config editor
 # (Advanced settings > Edit configuration file). Pressing BACK saves it, merged over the app's
 # defaults with the last copy of a key winning, so only the changed keys are typed, after the
@@ -254,6 +278,8 @@ list_loaded() {
 # when the filter restarts.
 configure_in_app() {
   local name entries line i j nodes lines=()
+  MARKER=list-$(date +%s).dumbtv.invalid
+  printf '%s\n' "$MARKER" >> "$LIST"
   name=dumbtv-blocklist-$(date +%s).txt
   push_to_media "$name" || { note "could not put the list in $MEDIA"; return 1; }
   entries=$(grep -c . "$LIST")
@@ -261,8 +287,10 @@ configure_in_app() {
     "routeUnderlyingDNS = true" "reloadIntervalDays = 3650" "filterHostsFile = FILTERHOSTS.TXT"
     "filterAutoUpdateURL = file:///storage/emulated/0/Android/media/$PKG/$name"
     "filterAutoUpdateURL_IDs = dumbtv" "filterAutoUpdateURL_categories = dumbtv"
-    "filterAutoUpdateURL_switchs = true")
+    "filterAutoUpdateURL_switchs = true" "showInitialInfoPopUp = false")
   [[ $FILTER_AUTOSTART == 0 ]] && lines+=("AUTOSTART = false")
+  # Less traffic, a calmer log. The reboot at the end brings them back.
+  for i in $VPN_APPS; do dev am force-stop "$i" >/dev/null 2>&1; done
   note "typing the settings into personalDNSfilter's config editor; leave the remote alone (about two minutes)"
   # Right after a first start the app's screen can stay unreadable to uiautomator ("null
   # root node") until another window has been in front; HOME and a new start clear it.
@@ -270,7 +298,13 @@ configure_in_app() {
     [[ $i -gt 1 ]] && dev input keyevent KEYCODE_HOME >/dev/null && sleep 2
     dev "am start -n $PKG/.DNSProxyActivity" >/dev/null 2>&1
     sleep 3
-    nodes=$(ui_nodes) || continue
+    if ! nodes=$(ui_nodes 2); then
+      # A log that never stops scrolling makes the screen unreadable (apps that stay online in
+      # the background do this), so it is running: press its pause button where a 1080p TV
+      # draws it.
+      dev 'dumpsys window' | grep -q "mCurrentFocus=.*$PKG/" && dev input tap 1244 618 >/dev/null
+      nodes=$(ui_nodes 4) || continue
+    fi
     [[ $nodes == *':id/advancedConfigCheck"'* || $nodes == *':id/closeInfoPopupBtn"'* ]] && break
   done
   # A fresh install opens the app's info dialog first, and it holds the focus until closed.
@@ -279,6 +313,7 @@ configure_in_app() {
     ui_press closeInfoPopupBtn
     sleep 2
   fi
+  log_button pause
   ui_tick advancedConfigCheck && ui_tick manuallyEditConfChk && ui_focus manuallyEditField || {
     note "could not reach the app's config editor"
     return 1
@@ -299,6 +334,7 @@ configure_in_app() {
     sleep 3
     list_loaded "$entries" && return 0
     if ui_nodes | grep -q "package=\"$PKG\""; then
+      log_button pause
       ui_press startBtn || dev input keyevent KEYCODE_BACK >/dev/null
     else
       dev input keyevent KEYCODE_BACK >/dev/null
@@ -312,11 +348,22 @@ configure_in_app() {
   return 1
 }
 
+# What brings the filter up from here on.
+own_vpn_slot() {
+  if [[ $VPN_SWAP == 1 ]]; then
+    # The VPN guard starts the filter, at boot too.
+    acmd settings delete secure always_on_vpn_app >/dev/null
+    acmd settings put global dontv_vpn_filter 1 >/dev/null
+  else
+    acmd settings put secure always_on_vpn_app $PKG >/dev/null
+  fi
+}
+
 # The last fallback: the app is pointed at the list from its own screen, by a person.
 manual_steps() {
   adb_reconnect
   push_to_media "${SAVED_LIST:-dumbtv-blocklist.txt}" || die "push to $MEDIA failed"
-  acmd settings put secure always_on_vpn_app $PKG >/dev/null
+  own_vpn_slot
   step "one manual step ($(fireos_name) hides the app's files from adb)"
   if [[ -n $SAVED_LIST ]]; then
     note "the settings are saved in personalDNSfilter and point at the list; it only has to load it:"
@@ -386,7 +433,7 @@ if [[ $DRY_RUN == 0 && $restored == 0 ]]; then
     || die "push of FILTERHOSTS.TXT.DLD_CNT failed"
 fi
 
-acmd settings put secure always_on_vpn_app $PKG >/dev/null
+own_vpn_slot
 
 if [[ $SDK -lt 28 && $DRY_RUN == 0 ]]; then
   # Fire OS 6 drops always_on_vpn_app at boot, so the app's own boot receiver (AUTOSTART = true)

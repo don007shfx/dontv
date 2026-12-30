@@ -250,5 +250,30 @@ class SupportedFireOsTest(unittest.TestCase):
         self.assertEqual(result.stdout.strip(), "exact", result.stderr)
 
 
+class DroppedCallTest(unittest.TestCase):
+    """adb on Windows sometimes loses a call to its own server; dev asks again, but not forever."""
+
+    def ask(self, drops):
+        with tempfile.TemporaryDirectory() as tmp:
+            adb = Path(tmp) / "adb"
+            adb.write_text("#!/usr/bin/env bash\n"
+                           "n=$(cat \"$0.n\" 2>/dev/null || echo 0); echo $((n + 1)) >\"$0.n\"\n"
+                           f"[[ $n -lt {drops} ]] && {{ echo \"adb: protocol fault (couldn't read status): "
+                           "connection reset\" >&2; exit 1; }\necho 30\n", newline="\n")
+            adb.chmod(0o755)
+            r = subprocess.run(["bash", "-c", 'source "$1"; dev getprop ro.build.version.sdk', "x",
+                                (ROOT / "scripts/lib.sh").as_posix()], capture_output=True, text=True,
+                               env=dict(os.environ, ADB=adb.as_posix(), ADB_SERIAL="tv"))
+            return r.returncode, r.stdout.strip()
+
+    def test_a_dropped_call_is_made_again(self):
+        self.assertEqual(self.ask(2), (0, "30"))
+
+    def test_a_lasting_fault_is_reported(self):
+        code, out = self.ask(9)
+        self.assertEqual(code, 1)
+        self.assertIn("protocol fault", out)
+
+
 if __name__ == "__main__":
     unittest.main()

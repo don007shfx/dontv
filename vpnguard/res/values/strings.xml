@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">dontv VPN guard</string>
+    <string name="description">Connects Proton VPN when a chosen app opens, and puts the update blocker back afterwards.</string>
+    <string name="connecting">Connecting Proton VPN…</string>
+    <string name="connecting_hint">Back: go to the home screen</string>
+    <string name="failed">Proton VPN did not connect</string>
+    <string name="failed_hint">Open Proton VPN once and check you are signed in.\n\nOK: continue without the VPN\nBack: go to the home screen</string>
+    <string name="restoring">Turning the update blocker back on…</string>
+</resources>
