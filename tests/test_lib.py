@@ -253,12 +253,12 @@ class SupportedFireOsTest(unittest.TestCase):
 class DroppedCallTest(unittest.TestCase):
     """adb on Windows sometimes loses a call to its own server; dev asks again, but not forever."""
 
-    def ask(self, drops):
+    def ask(self, drops, what="status"):
         with tempfile.TemporaryDirectory() as tmp:
             adb = Path(tmp) / "adb"
             adb.write_text("#!/usr/bin/env bash\n"
                            "n=$(cat \"$0.n\" 2>/dev/null || echo 0); echo $((n + 1)) >\"$0.n\"\n"
-                           f"[[ $n -lt {drops} ]] && {{ echo \"adb: protocol fault (couldn't read status): "
+                           f"[[ $n -lt {drops} ]] && {{ echo \"adb: protocol fault (couldn't read {what}): "
                            "connection reset\" >&2; exit 1; }\necho 30\n", newline="\n")
             adb.chmod(0o755)
             r = subprocess.run(["bash", "-c", 'source "$1"; dev getprop ro.build.version.sdk', "x",
@@ -268,6 +268,7 @@ class DroppedCallTest(unittest.TestCase):
 
     def test_a_dropped_call_is_made_again(self):
         self.assertEqual(self.ask(2), (0, "30"))
+        self.assertEqual(self.ask(2, "status length"), (0, "30"))
 
     def test_a_lasting_fault_is_reported(self):
         code, out = self.ask(9)
