@@ -13,7 +13,8 @@ Ads, tracking and clutter out of your Fire TV. Your apps and HDMI inputs stay.</
   <a href="https://don007shfx.github.io/dontv/start.html">Get started</a> ·
   <a href="https://don007shfx.github.io/dontv/blocked.html">What it blocks</a> ·
   <a href="https://don007shfx.github.io/dontv/devices.html">Devices</a> ·
-  <a href="https://don007shfx.github.io/dontv/help.html">Get help</a>
+  <a href="https://don007shfx.github.io/dontv/help.html">Get help</a> ·
+  <a href="https://PayPal.me/DonAbraham334">Donations</a>
 </p>
 
 <p align="center">
@@ -541,6 +542,10 @@ And to the projects dumbtv and dontv build on:
 [SmartTube](https://github.com/yuliskov/SmartTube) by Yuriy Liskov, and
 [cleanyourtv](https://github.com/Gathin23/cleanyourtv) by
 [@Gathin23](https://github.com/Gathin23) for Android TV and Google TV.
+
+## Donations
+
+If dontv is useful, you can support the work here: <https://PayPal.me/DonAbraham334>.
 
 ## Legal
 
