@@ -68,7 +68,8 @@ LAYOUT = """<!doctype html>
   <div class="wrap">
     <p>dontv is a fork of <a href="https://github.com/humblemuzzu/dumbtv">dumbtv</a>.
     MIT licence. Not affiliated with Amazon. No cookies, no tracking.</p>
-    <p><a href="{repo}">Source on GitHub</a> · <a href="credits.html">Credits</a> · <a href="https://PayPal.me/DonAbraham334">Donations</a></p>
+    <p><a href="{repo}">Source on GitHub</a> · <a href="credits.html">Credits</a></p>
+    <p class="gift">If dontv is useful, you can <a href="https://PayPal.me/DonAbraham334">support the work</a>.</p>
   </div>
 </footer>
 </body>
